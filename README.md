@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Secret Santa Generator Application :santa:
   
 A __secret santa generator web application__ built using __Spring Boot technologies__, __Thymeleaf views__, __JPA__, __H2 Database__, and more. The project features Spring Model, View, and Controller (MVC) architecture and Service and Repository layers.
@@ -69,3 +70,6 @@ A small summary of the skills showcased during this project: :small_red_triangle
 * Web application debugging
 * Where Santa lives
 * More! :)
+=======
+# jenkis1
+>>>>>>> 5d5670fb66812152fb46ca01968d620a37e418e1
