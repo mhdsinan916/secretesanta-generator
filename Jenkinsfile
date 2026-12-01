@@ -1,105 +1,52 @@
+
 pipeline {
     agent any
-    tools{
-        jdk 'jdk17'
-        maven 'maven3'
-    }
-    environment{
-        SCANNER_HOME= tool 'sonar-scanner'
-    }
 
     stages {
-        stage('git-checkout') {
+
+        stage('Checkout') {
             steps {
-                git 'https://github.com/jaiswaladi246/secretsanta-generator.git'
+                git branch: 'main',
+                    url: 'https://github.com/mhdsinan916/secretesanta-generator.git'
             }
         }
 
-        stage('Code-Compile') {
+        stage('Check Environment') {
             steps {
-               sh "mvn clean compile"
-            }
-        }
-        
-        stage('Unit Tests') {
-            steps {
-               sh "mvn test"
-            }
-        }
-        
-		stage('OWASP Dependency Check') {
-            steps {
-               dependencyCheck additionalArguments: ' --scan ./ ', odcInstallation: 'DC'
-                    dependencyCheckPublisher pattern: '**/dependency-check-report.xml'
+                sh 'java -version'
+                sh 'chmod +x mvnw'
+                sh './mvnw -version'
             }
         }
 
-
-        stage('Sonar Analysis') {
+        stage('Build Application') {
             steps {
-               withSonarQubeEnv('sonar'){
-                   sh ''' $SCANNER_HOME/bin/sonar-scanner -Dsonar.projectName=Santa \
-                   -Dsonar.java.binaries=. \
-                   -Dsonar.projectKey=Santa '''
-               }
+                sh './mvnw clean package -DskipTests'
             }
         }
 
-		 
-        stage('Code-Build') {
+        stage('Test Application') {
             steps {
-               sh "mvn clean package"
+                sh './mvnw test'
             }
         }
 
-         stage('Docker Build') {
+        stage('Archive JAR') {
             steps {
-               script{
-                   withDockerRegistry(credentialsId: 'docker-cred') {
-                    sh "docker build -t  santa123 . "
-                 }
-               }
+                archiveArtifacts artifacts: 'target/*.jar',
+                                 fingerprint: true
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'Secret Santa build successful!'
         }
 
-        stage('Docker Push') {
-            steps {
-               script{
-                   withDockerRegistry(credentialsId: 'docker-cred') {
-                    sh "docker tag santa123 adijaiswal/santa123:latest"
-                    sh "docker push adijaiswal/santa123:latest"
-                 }
-               }
-            }
+        failure {
+            echo 'Secret Santa build failed!'
         }
-        
-        	 
-        stage('Docker Image Scan') {
-            steps {
-               sh "trivy image adijaiswal/santa123:latest "
-            }
-        }}
-        
-         post {
-            always {
-                emailext (
-                    subject: "Pipeline Status: ${BUILD_NUMBER}",
-                    body: '''<html>
-                                <body>
-                                    <p>Build Status: ${BUILD_STATUS}</p>
-                                    <p>Build Number: ${BUILD_NUMBER}</p>
-                                    <p>Check the <a href="${BUILD_URL}">console output</a>.</p>
-                                </body>
-                            </html>''',
-                    to: 'jaiswaladi246@gmail.com',
-                    from: 'jenkins@example.com',
-                    replyTo: 'jenkins@example.com',
-                    mimeType: 'text/html'
-                )
-            }
-        }
-		
-		
-
-    
+    }
 }
+
